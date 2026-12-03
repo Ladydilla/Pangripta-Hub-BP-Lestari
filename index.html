@@ -10559,6 +10559,7 @@ var SIDE_MODE = "strip";
 var FG = {
   "beranda": {
     "svg": "mandala",
+    "lega": { "garis": 680, "tab": 690, "judul": ["HMP PL ITB Komisariat", "Pangripta Hub_2", "Vector"], "tarik": ["Rectangle 3560"] },
     "title": "Pangripta Hub",
     "video": [78, 2397, 1739, 683],
     "gallery": {
@@ -10977,6 +10978,7 @@ var PG = function() {
 <script>
 var PGM = function() {
   var io = null, sisa = [], kunci = 0;
+  var sebaris = "attachShadow" in Element.prototype;
   var halus = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) && "IntersectionObserver" in window;
   var GAYA_SVG = ":host{display:block;width:100%;height:100%}svg{display:block;width:100%;height:100%}.pgm-pre{opacity:0}.pgm-in{transform-box:fill-box;animation:pgmNaik .85s cubic-bezier(.2,.7,.2,1) both}@keyframes pgmNaik{from{opacity:0;translate:0 34px}to{opacity:var(--pgm-o,1);translate:0 0}}";
   function mainkan(el, tunda) {
@@ -11014,7 +11016,7 @@ var PGM = function() {
     });
   }
   function amati(daftar) {
-    if (!daftar.length) return;
+    if (!halus || !daftar.length) return;
     if (!io) io = new IntersectionObserver(function(ents) {
       lepas(ents.filter(function(e) {
         return e.isIntersecting && sisa.indexOf(e.target) >= 0;
@@ -11089,7 +11091,10 @@ var PGM = function() {
     var img = stage.querySelector(".fg > img[data-svg]");
     if (!img) return;
     var sumber = document.getElementById("fg-svg-" + img.getAttribute("data-svg"));
-    if (!sumber) return;
+    if (!sumber || !sebaris) {
+      img.style.visibility = "";
+      return;
+    }
     var tuan = document.createElement("div");
     tuan.className = "fg-svg";
     tuan.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden";
@@ -11099,6 +11104,7 @@ var PGM = function() {
     var svg = bayang.querySelector("svg"), g = svg && bingkai(svg);
     if (!g) {
       tuan.remove();
+      img.style.visibility = "";
       return;
     }
     var vb = svg.viewBox.baseVal, W = vb.width, H = vb.height, daftar = [];
@@ -11118,6 +11124,7 @@ var PGM = function() {
       if (b.width > W * 0.8 && b.height > 220) return;
       daftar.push(el);
     });
+    if (window.pgLega) window.pgLega();
     requestAnimationFrame(function() {
       amati(daftar);
       tuan.style.cssText = "display:block;width:100%;height:100%";
@@ -11149,6 +11156,8 @@ var PGM = function() {
   });
   return {
     aktif: halus,
+    sebaris,
+    bingkai,
     mulai: function(r) {
       if (io) {
         io.disconnect();
@@ -11156,7 +11165,6 @@ var PGM = function() {
       }
       sisa = [];
       utama.clear();
-      if (!halus) return;
       var tiket = ++kunci, coba = 0;
       var jalan = function() {
         if (tiket !== kunci) return;
@@ -11164,9 +11172,10 @@ var PGM = function() {
         if (!stage) return;
         if (stage.classList.contains("fgs")) {
           pindaiFigma(stage);
-          setTimeout(cekSisa, 1500);
+          if (halus) setTimeout(cekSisa, 1500);
           return;
         }
+        if (!halus) return;
         if (!pindaiHalaman(stage) && coba++ < 20) setTimeout(jalan, 50);
         else setTimeout(cekSisa, 1500);
       };
@@ -11553,7 +11562,7 @@ var PGM = function() {
     return P && !(P.desk && isMobile()) ? P : null;
   }
   function fgHTML(P) {
-    var h = '<div class="fg" style="width:' + P.w + "px;height:" + P.h + 'px"><img data-svg="' + P.svg + '" src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
+    var h = '<div class="fg"' + (P.lega ? " data-lega='" + JSON.stringify(P.lega) + "'" : "") + ' style="width:' + P.w + "px;height:" + P.h + 'px"><img data-svg="' + P.svg + '"' + (P.lega && PGM.sebaris ? ' style="visibility:hidden"' : "") + ' src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
     (P.anchors || []).forEach(function(a) {
       h += '<span class="fg-anc" id="' + a[0] + '" style="top:' + a[1] + 'px"></span>';
     });
@@ -11857,6 +11866,75 @@ var PGM = function() {
   function isInternal(r) {
     return !!(ROUTES[r] && ROUTES[r][1] > 0);
   }
+  function skalaY(el) {
+    var t = el.transform && el.transform.baseVal.consolidate();
+    return t && t.matrix.d || 1;
+  }
+  function legaSvg(svg, cfg, D, fw) {
+    var vb = svg.viewBox.baseVal;
+    if (!svg.__lega) {
+      var g = PGM.bingkai(svg);
+      if (!g)
+        return;
+      var k = vb.width / fw, garis = cfg.garis * k, H = vb.height, daftar = [], klip = [];
+      Array.prototype.forEach.call(g.children, function(el) {
+        var b;
+        try {
+          b = el.getBBox();
+        } catch (e) {
+          return;
+        }
+        var penuh = b.y <= 0 && b.y + b.height >= H * 0.9;
+        var j = cfg.judul.indexOf(el.id) >= 0 ? 0.5 : cfg.tarik.indexOf(el.id) >= 0 || penuh && el.tagName === "rect" ? "t" : penuh || b.y + b.height <= garis ? 0 : 1;
+        if (j)
+          daftar.push({ el, j, t: el.getAttribute("transform") || "", h: j === "t" ? el.height.baseVal.value : 0, s: skalaY(el) });
+      });
+      for (var p = g; p && p !== svg; p = p.parentNode) {
+        var m = /url\(#([^)]+)\)/.exec(p.getAttribute("clip-path") || ""), c = m && svg.getElementById(m[1]), r = c && c.querySelector("rect");
+        if (r)
+          klip.push({ el: r, h: r.height.baseVal.value, s: skalaY(r) });
+      }
+      svg.__lega = { k, H, daftar, klip };
+    }
+    var L = svg.__lega, Ds = D * L.k;
+    svg.setAttribute("viewBox", vb.x + " " + vb.y + " " + vb.width + " " + (L.H + Ds));
+    L.daftar.forEach(function(x) {
+      if (x.j === "t")
+        x.el.setAttribute("height", x.h + Ds / x.s);
+      else {
+        var t = ((Ds ? "translate(0 " + Ds * x.j + ") " : "") + x.t).trim();
+        if (t) x.el.setAttribute("transform", t);
+        else x.el.removeAttribute("transform");
+      }
+    });
+    L.klip.forEach(function(x) {
+      x.el.setAttribute("height", x.h + Ds / x.s);
+    });
+  }
+  function fgLega(st, fz, mob) {
+    var fgEl = st.querySelector(".fg"), cfg = fgEl && fgEl.getAttribute("data-lega");
+    if (!cfg)
+      return 0;
+    cfg = JSON.parse(cfg);
+    var D = mob ? 0 : Math.round(Math.max(0, Math.min(560, (window.innerHeight - 100) / fz - cfg.tab)));
+    if (!fgEl.hasAttribute("data-h0"))
+      fgEl.setAttribute("data-h0", parseFloat(fgEl.style.height));
+    fgEl.style.height = +fgEl.getAttribute("data-h0") + D + "px";
+    Array.prototype.forEach.call(fgEl.querySelectorAll(".fg-hs, .fg-anc, .fg-vbox, .fg-gal > *"), function(el) {
+      if (!el.hasAttribute("data-t0"))
+        el.setAttribute("data-t0", parseFloat(el.style.top) || 0);
+      var t0 = +el.getAttribute("data-t0");
+      if (t0 >= cfg.garis)
+        el.style.top = t0 + D + "px";
+    });
+    var host = fgEl.querySelector(".fg-svg"), svg = host && host.shadowRoot && host.shadowRoot.querySelector("svg");
+    if (svg)
+      legaSvg(svg, cfg, D, +st.getAttribute("data-w"));
+    return D;
+  }
+  window.pgLega = function() {
+    applyZoom();
+  };
   function applyZoom() {
     var st = app.querySelector(".stage");
     if (!st)
@@ -11869,6 +11947,7 @@ var PGM = function() {
       fgEl.style.transform = "scale(" + fz + ")";
       fgEl.setAttribute("data-z", fz);
       var mob = isMobile(), hh = +st.getAttribute("data-hh") || 64, MH = 56;
+      fh += fgLega(st, fz, mob);
       fgEl.style.top = (mob ? MH - hh * fz : 0) + "px";
       st.style.height = Math.ceil(mob ? MH + (fh - hh) * fz : fh * fz) + "px";
       st.style.setProperty("--z", fz);
