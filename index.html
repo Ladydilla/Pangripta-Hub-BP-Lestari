@@ -506,6 +506,13 @@
                     box-shadow: 0 6px 16px rgba(0,0,0,.35)
                 }
             }
+            .pgm-pre{opacity:0!important}
+            .pgm-in{animation:pgmNaik .8s cubic-bezier(.2,.7,.2,1) both}
+            @keyframes pgmNaik{from{opacity:0;translate:0 28px}to{opacity:var(--pgm-o,1);translate:0 0}}
+            #app>.stage{animation:pgmMasuk .45s ease both}
+            @keyframes pgmMasuk{from{opacity:0}to{opacity:1}}
+            @media (prefers-reduced-motion:reduce){#app>.stage{animation:none}.pgm-pre{opacity:1!important}.pgm-in{animation:none}}
+            @media print{.pgm-pre{opacity:1!important}}
         </style>
     </head>
     <body>
@@ -10968,6 +10975,209 @@ var PG = function() {
 }();
 </script>
 <script>
+var PGM = function() {
+  var io = null, sisa = [], kunci = 0;
+  var halus = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) && "IntersectionObserver" in window;
+  var GAYA_SVG = ":host{display:block;width:100%;height:100%}svg{display:block;width:100%;height:100%}.pgm-pre{opacity:0}.pgm-in{transform-box:fill-box;animation:pgmNaik .85s cubic-bezier(.2,.7,.2,1) both}@keyframes pgmNaik{from{opacity:0;translate:0 34px}to{opacity:var(--pgm-o,1);translate:0 0}}";
+  function mainkan(el, tunda) {
+    el.classList.remove("pgm-pre");
+    el.style.animationDelay = tunda + "ms";
+    el.classList.add("pgm-in");
+    var selesai = function(e) {
+      if (e.target !== el) return;
+      el.classList.remove("pgm-in");
+      el.style.animationDelay = "";
+      el.removeEventListener("animationend", selesai);
+    };
+    el.addEventListener("animationend", selesai);
+  }
+  function urut(a, b) {
+    var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    return ra.top - rb.top || ra.left - rb.left;
+  }
+  var utama =  new Set();
+  var JUDUL = ["Pangripta Hub_2"];
+  function lepas(daftar) {
+    var depan = daftar.filter(function(el) {
+      return utama.has(el);
+    });
+    var jeda2 = depan.length ? 550 : 0;
+    depan.forEach(function(el) {
+      utama.delete(el);
+    });
+    depan.concat(daftar.filter(function(el) {
+      return depan.indexOf(el) < 0;
+    }).sort(urut)).forEach(function(el, i) {
+      if (io) io.unobserve(el);
+      sisa.splice(sisa.indexOf(el), 1);
+      mainkan(el, i < depan.length ? 0 : jeda2 + Math.min((i - depan.length) * 70, 490));
+    });
+  }
+  function amati(daftar) {
+    if (!daftar.length) return;
+    if (!io) io = new IntersectionObserver(function(ents) {
+      lepas(ents.filter(function(e) {
+        return e.isIntersecting && sisa.indexOf(e.target) >= 0;
+      }).map(function(e) {
+        return e.target;
+      }));
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
+    daftar.forEach(function(el) {
+      var o = parseFloat(getComputedStyle(el).opacity);
+      if (o < 1) el.style.setProperty("--pgm-o", o);
+      el.classList.add("pgm-pre");
+      sisa.push(el);
+      io.observe(el);
+    });
+  }
+  function tanpaBersarang(daftar, akar) {
+    var ada = new Set(daftar);
+    return daftar.filter(function(el) {
+      for (var p = el.parentElement; p && p !== akar; p = p.parentElement)
+        if (ada.has(p)) return false;
+      return true;
+    });
+  }
+  function pindaiHalaman(stage) {
+    var akar = stage.querySelector(".pg") || stage.firstElementChild;
+    if (!akar) return false;
+    var sel = [
+      "section:first-of-type div:has(> h1) > *",
+      "section:first-of-type > div:has(.g-tab)",
+      "h2",
+      "h3",
+      "section p",
+      ".svc",
+      ".feat",
+      ".sop-row",
+      "article",
+      ".icard",
+      ".gl-img",
+      "table",
+      "form > *",
+      "footer.g-foot > div > *",
+      "footer.g-foot > nav",
+      ".pl .left > *",
+      ".pl .right form > *"
+    ].join(",");
+    var temu;
+    try {
+      temu = akar.querySelectorAll(sel);
+    } catch (e) {
+      temu = akar.querySelectorAll(sel.replace(/[^,]*:has\([^)]*\)[^,]*,?/g, "").replace(/,$/, ""));
+    }
+    var daftar = Array.prototype.slice.call(temu).filter(function(el) {
+      if (el.closest("header.g-nav, header.pnav, .fgm-nav")) return false;
+      var r = el.getBoundingClientRect();
+      return r.height > 4 && r.width > 4;
+    });
+    amati(tanpaBersarang(daftar, akar));
+    return true;
+  }
+  function bingkai(svg) {
+    var g = svg.querySelector(":scope > g");
+    while (g && g.children.length === 1 && g.firstElementChild.tagName === "g") g = g.firstElementChild;
+    if (g && g.children.length <= 3) {
+      var c = Array.prototype.find.call(g.children, function(x) {
+        return x.tagName === "g";
+      });
+      if (c) g = c;
+    }
+    return g;
+  }
+  function pindaiFigma(stage) {
+    var img = stage.querySelector(".fg > img[data-svg]");
+    if (!img) return;
+    var sumber = document.getElementById("fg-svg-" + img.getAttribute("data-svg"));
+    if (!sumber) return;
+    var tuan = document.createElement("div");
+    tuan.className = "fg-svg";
+    tuan.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden";
+    img.parentNode.insertBefore(tuan, img);
+    var bayang = tuan.attachShadow({ mode: "open" });
+    bayang.innerHTML = "<style>" + GAYA_SVG + "</style>" + sumber.textContent;
+    var svg = bayang.querySelector("svg"), g = svg && bingkai(svg);
+    if (!g) {
+      tuan.remove();
+      return;
+    }
+    var vb = svg.viewBox.baseVal, W = vb.width, H = vb.height, daftar = [];
+    var lebar = parseFloat(stage.getAttribute("data-w")) || W;
+    var atas = (parseFloat(stage.getAttribute("data-hh")) || 0) * W / lebar + 2;
+    Array.prototype.forEach.call(g.children, function(el) {
+      var b;
+      try {
+        b = el.getBBox();
+      } catch (e) {
+        return;
+      }
+      if (b.width < 2 || b.height < 2) return;
+      if (b.y + b.height <= atas) return;
+      if (JUDUL.indexOf(el.id) >= 0) utama.add(el);
+      if (b.height > 1300 || b.height > H * 0.3) return;
+      if (b.width > W * 0.8 && b.height > 220) return;
+      daftar.push(el);
+    });
+    requestAnimationFrame(function() {
+      amati(daftar);
+      tuan.style.cssText = "display:block;width:100%;height:100%";
+      img.remove();
+      amati(Array.prototype.slice.call(stage.querySelectorAll(".fg-vbox, .fg-gal > *")).filter(function(el) {
+        var r = el.getBoundingClientRect();
+        return r.width > 4 && r.height > 4;
+      }));
+    });
+  }
+  function cekSisa() {
+    if (!sisa.length) return;
+    var vh = window.innerHeight, ujung = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
+    lepas(sisa.filter(function(el) {
+      var r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh * (ujung ? 1 : 0.94) && (r.width > 0 || r.height > 0);
+    }));
+  }
+  var jeda = null;
+  window.addEventListener("scroll", function() {
+    clearTimeout(jeda);
+    jeda = setTimeout(cekSisa, 400);
+  }, { passive: true });
+  window.addEventListener("beforeprint", function() {
+    sisa.slice().forEach(function(el) {
+      el.classList.remove("pgm-pre");
+    });
+    sisa = [];
+  });
+  return {
+    aktif: halus,
+    mulai: function(r) {
+      if (io) {
+        io.disconnect();
+        io = null;
+      }
+      sisa = [];
+      utama.clear();
+      if (!halus) return;
+      var tiket = ++kunci, coba = 0;
+      var jalan = function() {
+        if (tiket !== kunci) return;
+        var stage = document.querySelector("#app .stage");
+        if (!stage) return;
+        if (stage.classList.contains("fgs")) {
+          pindaiFigma(stage);
+          setTimeout(cekSisa, 1500);
+          return;
+        }
+        if (!pindaiHalaman(stage) && coba++ < 20) setTimeout(jalan, 50);
+        else setTimeout(cekSisa, 1500);
+      };
+      requestAnimationFrame(function() {
+        requestAnimationFrame(jalan);
+      });
+    }
+  };
+}();
+</script>
+<script>
 (function() {
   "use strict";
   var URL_OF = {};
@@ -11343,7 +11553,7 @@ var PG = function() {
     return P && !(P.desk && isMobile()) ? P : null;
   }
   function fgHTML(P) {
-    var h = '<div class="fg" style="width:' + P.w + "px;height:" + P.h + 'px"><img src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
+    var h = '<div class="fg" style="width:' + P.w + "px;height:" + P.h + 'px"><img data-svg="' + P.svg + '" src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
     (P.anchors || []).forEach(function(a) {
       h += '<span class="fg-anc" id="' + a[0] + '" style="top:' + a[1] + 'px"></span>';
     });
@@ -11733,6 +11943,7 @@ var PG = function() {
     app.innerHTML = "";
     current = r;
     PG.rute(r);
+    PGM.mulai(r);
     wasMobile = isMobile();
     var fg = fgPage(r);
     document.documentElement.classList.remove("fgpage");
