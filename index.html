@@ -509,9 +509,9 @@
             .pgm-pre{opacity:0!important}
             .pgm-in{animation:pgmNaik .8s cubic-bezier(.2,.7,.2,1) both}
             @keyframes pgmNaik{from{opacity:0;translate:0 28px}to{opacity:var(--pgm-o,1);translate:0 0}}
-            #app>.stage{animation:pgmMasuk .45s ease both}
+            #app>.stage.pgm-masuk{animation:pgmMasuk .45s ease both}
             @keyframes pgmMasuk{from{opacity:0}to{opacity:1}}
-            @media (prefers-reduced-motion:reduce){#app>.stage{animation:none}.pgm-pre{opacity:1!important}.pgm-in{animation:none}}
+            @media (prefers-reduced-motion:reduce){#app>.stage.pgm-masuk{animation:none}.pgm-pre{opacity:1!important}.pgm-in{animation:none}}
             @media print{.pgm-pre{opacity:1!important}}
         </style>
     </head>
@@ -11015,8 +11015,9 @@ var PGM = function() {
       mainkan(el, i < depan.length ? 0 : jeda2 + Math.min((i - depan.length) * 70, 490));
     });
   }
+  var gerak = false, sudah = {}, simpan = {};
   function amati(daftar) {
-    if (!halus || !daftar.length) return;
+    if (!gerak || !daftar.length) return;
     if (!io) io = new IntersectionObserver(function(ents) {
       lepas(ents.filter(function(e) {
         return e.isIntersecting && sisa.indexOf(e.target) >= 0;
@@ -11095,6 +11096,11 @@ var PGM = function() {
       img.style.visibility = "";
       return;
     }
+    var lega = img.parentNode.hasAttribute("data-lega");
+    if (!gerak && !lega) {
+      img.style.visibility = "";
+      return;
+    }
     var tuan = document.createElement("div");
     tuan.className = "fg-svg";
     tuan.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden";
@@ -11124,6 +11130,7 @@ var PGM = function() {
       if (b.width > W * 0.8 && b.height > 220) return;
       daftar.push(el);
     });
+    if (lega) simpan[img.getAttribute("data-svg")] = tuan;
     if (window.pgLega) window.pgLega();
     requestAnimationFrame(function() {
       amati(daftar);
@@ -11134,6 +11141,19 @@ var PGM = function() {
         return r.width > 4 && r.height > 4;
       }));
     });
+  }
+  function pakaiUlang(stage) {
+    var img = stage.querySelector(".fg > img[data-svg]"), tuan = img && simpan[img.getAttribute("data-svg")];
+    if (!tuan) return false;
+    Array.prototype.forEach.call(tuan.shadowRoot.querySelectorAll(".pgm-pre, .pgm-in"), function(el) {
+      el.classList.remove("pgm-pre", "pgm-in");
+      el.style.animationDelay = "";
+    });
+    tuan.style.cssText = "display:block;width:100%;height:100%";
+    img.parentNode.insertBefore(tuan, img);
+    img.remove();
+    if (window.pgLega) window.pgLega();
+    return true;
   }
   function cekSisa() {
     if (!sisa.length) return;
@@ -11165,17 +11185,23 @@ var PGM = function() {
       }
       sisa = [];
       utama.clear();
+      var kunciRute = String(r || location.hash);
+      gerak = halus && !sudah[kunciRute];
+      sudah[kunciRute] = 1;
       var tiket = ++kunci, coba = 0;
+      var awal = document.querySelector("#app .stage");
+      if (awal && gerak) awal.classList.add("pgm-masuk");
+      if (awal && !gerak && awal.classList.contains("fgs") && pakaiUlang(awal)) return;
       var jalan = function() {
         if (tiket !== kunci) return;
         var stage = document.querySelector("#app .stage");
         if (!stage) return;
         if (stage.classList.contains("fgs")) {
           pindaiFigma(stage);
-          if (halus) setTimeout(cekSisa, 1500);
+          if (gerak) setTimeout(cekSisa, 1500);
           return;
         }
-        if (!halus) return;
+        if (!gerak) return;
         if (!pindaiHalaman(stage) && coba++ < 20) setTimeout(jalan, 50);
         else setTimeout(cekSisa, 1500);
       };
@@ -12022,7 +12048,6 @@ var PGM = function() {
     app.innerHTML = "";
     current = r;
     PG.rute(r);
-    PGM.mulai(r);
     wasMobile = isMobile();
     var fg = fgPage(r);
     document.documentElement.classList.remove("fgpage");
@@ -12047,6 +12072,7 @@ var PGM = function() {
       applyZoom();
       document.title = ROUTES[r][2] + " | Pangripta Hub";
     }
+    PGM.mulai(r);
     window.scrollTo(0, 0);
     if (p.to)
       setTimeout(function() {
