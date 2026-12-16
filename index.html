@@ -11016,6 +11016,9 @@ var PGM = function() {
     });
   }
   var gerak = false, sudah = {}, simpan = {};
+  function pakaiSvg() {
+    return sebaris && window.innerWidth >= 760;
+  }
   function amati(daftar) {
     if (!gerak || !daftar.length) return;
     if (!io) io = new IntersectionObserver(function(ents) {
@@ -11092,7 +11095,7 @@ var PGM = function() {
     var img = stage.querySelector(".fg > img[data-svg]");
     if (!img) return;
     var sumber = document.getElementById("fg-svg-" + img.getAttribute("data-svg"));
-    if (!sumber || !sebaris) {
+    if (!sumber || !pakaiSvg()) {
       img.style.visibility = "";
       return;
     }
@@ -11144,7 +11147,7 @@ var PGM = function() {
   }
   function pakaiUlang(stage) {
     var img = stage.querySelector(".fg > img[data-svg]"), tuan = img && simpan[img.getAttribute("data-svg")];
-    if (!tuan) return false;
+    if (!tuan || !pakaiSvg()) return false;
     Array.prototype.forEach.call(tuan.shadowRoot.querySelectorAll(".pgm-pre, .pgm-in"), function(el) {
       el.classList.remove("pgm-pre", "pgm-in");
       el.style.animationDelay = "";
@@ -11177,6 +11180,7 @@ var PGM = function() {
   return {
     aktif: halus,
     sebaris,
+    pakaiSvg,
     bingkai,
     mulai: function(r) {
       if (io) {
@@ -11588,7 +11592,7 @@ var PGM = function() {
     return P && !(P.desk && isMobile()) ? P : null;
   }
   function fgHTML(P) {
-    var h = '<div class="fg"' + (P.lega ? " data-lega='" + JSON.stringify(P.lega) + "'" : "") + ' style="width:' + P.w + "px;height:" + P.h + 'px"><img data-svg="' + P.svg + '"' + (P.lega && PGM.sebaris ? ' style="visibility:hidden"' : "") + ' src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
+    var h = '<div class="fg"' + (P.lega ? " data-lega='" + JSON.stringify(P.lega) + "'" : "") + ' style="width:' + P.w + "px;height:" + P.h + 'px"><img data-svg="' + P.svg + '"' + (P.lega && PGM.pakaiSvg() ? ' style="visibility:hidden"' : "") + ' src="' + fgURL(P.svg) + '" alt="' + P.title + '" width="' + P.w + '" height="' + P.h + '" decoding="async">' + fgWidgets(P);
     (P.anchors || []).forEach(function(a) {
       h += '<span class="fg-anc" id="' + a[0] + '" style="top:' + a[1] + 'px"></span>';
     });
